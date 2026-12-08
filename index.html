@@ -1,0 +1,1984 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#151b18" />
+  <title>DHWANI — Real-time Multilingual Speech Recognition & Transcription Studio</title>
+  <meta name="description" content="A real-time multilingual speech-to-text studio with real microphone speech recognition and persistent SQLite transcript history." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&amp;family=Manrope:wght@400;500;600;700;800&amp;family=Noto+Sans+Devanagari:wght@400;500;600&amp;display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+  <style>
+    :root {
+      --bg: #f2f4ee;
+      --surface: #ffffff;
+      --surface-soft: #f7f8f4;
+      --ink: #17201b;
+      --muted: #6e7871;
+      --muted-2: #98a099;
+      --line: #e0e4dc;
+      --dark: #141b17;
+      --dark-2: #1d2621;
+      --dark-line: rgba(255,255,255,.1);
+      --accent: #d2f87a;
+      --accent-strong: #bde85d;
+      --coral: #ff8c68;
+      --blue: #80aefc;
+      --danger: #dc604f;
+      --shadow: 0 16px 50px rgba(28, 39, 31, .07);
+      --shadow-lg: 0 30px 80px rgba(16, 26, 19, .16);
+      --radius: 24px;
+      --sidebar: 248px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: radial-gradient(circle at 76% -10%, rgba(210,248,122,.2), transparent 29rem), radial-gradient(circle at 0% 62%, rgba(128,174,252,.07), transparent 28rem), var(--bg);
+      color: var(--ink);
+      font-family: "Manrope", "Noto Sans Devanagari", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    button, input, select, textarea { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    ::selection { background: var(--accent); color: var(--dark); }
+    :focus-visible { outline: 3px solid rgba(128,174,252,.48); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .icon { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: 0 0 auto; }
+    .app-shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 28px 20px 22px; background: rgba(250,251,247,.8); border-right: 1px solid rgba(210,216,207,.8); backdrop-filter: blur(18px); z-index: 20; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 8px; color: var(--ink); text-decoration: none; margin-bottom: 45px; }
+    .brand-mark { width: 39px; height: 39px; display: grid; place-items: center; border-radius: 12px; background: var(--dark); color: var(--accent); box-shadow: 0 8px 22px rgba(20,27,23,.16); }
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand-name { font-size: 25px; line-height: 1; letter-spacing: -.9px; font-weight: 800; }
+    .brand-name span { color: #82a52f; }
+    .nav-kicker { padding: 0 13px; margin: 0 0 11px; color: var(--muted-2); font-size: 10px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .side-nav { display: grid; gap: 6px; }
+    .nav-item { width: 100%; border: 0; background: transparent; display: flex; align-items: center; gap: 12px; padding: 12px 13px; border-radius: 13px; color: var(--muted); font-size: 13px; font-weight: 650; text-align: left; transition: background .2s, color .2s, transform .2s; }
+    .nav-item:hover { background: #ecefe7; color: var(--ink); transform: translateX(2px); }
+    .nav-item.active { background: var(--dark); color: #fff; }
+    .nav-item.active .icon { color: var(--accent); }
+    .nav-count { margin-left: auto; min-width: 23px; padding: 2px 6px; border-radius: 20px; background: #e5e9e0; color: var(--muted); font-size: 10px; text-align: center; }
+    .nav-item.active .nav-count { background: rgba(255,255,255,.12); color: #fff; }
+    .sidebar-spacer { flex: 1; }
+    .storage-card { padding: 16px; margin: 24px 2px 16px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,255,255,.65); }
+    .storage-head { display: flex; align-items: center; gap: 10px; }
+    .storage-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; background: #edf4df; color: #627c2d; }
+    .storage-icon .icon { width: 17px; height: 17px; }
+    .storage-title { font-size: 12px; font-weight: 750; }
+    .storage-sub { margin-top: 2px; font-size: 10px; color: var(--muted); }
+    .storage-status { display: flex; align-items: center; gap: 6px; margin-top: 13px; color: var(--muted); font-size: 10px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: #8da095; }
+    .status-dot.ready { background: #7aa73a; box-shadow: 0 0 0 4px rgba(122,167,58,.1); }
+    .status-dot.error { background: var(--danger); }
+    .workspace { display: flex; align-items: center; gap: 10px; padding: 10px 8px 2px; }
+    .workspace-avatar { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #dce8c6; color: #425226; font-size: 10px; font-weight: 800; border: 3px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,.07); }
+    .workspace-name { font-size: 11px; font-weight: 750; }
+    .workspace-plan { color: var(--muted); font-size: 9px; margin-top: 2px; }
+    .main { min-width: 0; width: 100%; max-width: 1580px; margin: 0 auto; padding: 0 42px 35px; }
+    .topbar { height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+    .date-line { font-size: 12px; font-weight: 700; }
+    .greeting { color: var(--muted); font-size: 11px; margin-top: 3px; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .save-indicator { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 10px; font-weight: 600; }
+    .save-indicator .icon { width: 14px; height: 14px; color: #78953f; }
+    .btn { border: 0; border-radius: 12px; min-height: 42px; padding: 0 16px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 11px; font-weight: 750; transition: transform .2s, box-shadow .2s, background .2s, color .2s; white-space: nowrap; }
+    .btn:hover:not(:disabled) { transform: translateY(-2px); }
+    .btn-dark { background: var(--dark); color: #fff; box-shadow: 0 8px 20px rgba(20,27,23,.12); }
+    .btn-dark:hover:not(:disabled) { background: #253029; box-shadow: 0 12px 24px rgba(20,27,23,.17); }
+    .btn-accent { background: var(--accent); color: var(--dark); }
+    .btn-accent:hover:not(:disabled) { background: var(--accent-strong); }
+    .btn-light { background: #fff; border: 1px solid var(--line); color: var(--ink); }
+    .btn-light:hover:not(:disabled) { border-color: #c7cec3; background: #fafbf8; }
+    .btn-ghost { background: transparent; color: var(--muted); }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn .icon { width: 16px; height: 16px; }
+    .hero { padding-top: 30px; scroll-margin-top: 20px; }
+    .hero-heading { margin-bottom: 27px; animation: rise .65s both; }
+    .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #718054; font-size: 10px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    .eyebrow::before { content: ""; width: 23px; height: 1px; background: #92a771; }
+    h1 { margin: 0; font-size: clamp(37px, 4vw, 58px); line-height: 1.02; letter-spacing: -.055em; font-weight: 650; }
+    h1 em { font-family: "Instrument Serif", serif; font-weight: 400; color: #647049; letter-spacing: -.02em; }
+    .hero-subtitle { max-width: 650px; margin: 14px 0 0; color: var(--muted); font-size: 12px; line-height: 1.75; }
+    .studio-grid { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(280px, .72fr); gap: 18px; align-items: stretch; animation: rise .7s .08s both; }
+    .capture-card { position: relative; min-width: 0; overflow: hidden; min-height: 515px; display: flex; flex-direction: column; padding: 26px 28px 22px; border-radius: 28px; background: radial-gradient(circle at 88% 5%, rgba(210,248,122,.09), transparent 19rem), radial-gradient(circle at 5% 90%, rgba(128,174,252,.07), transparent 18rem), var(--dark); color: #fff; box-shadow: 0 24px 55px rgba(17,26,20,.15); }
+    .capture-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .15; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.12'/%3E%3C/svg%3E"); mix-blend-mode: soft-light; }
+    .capture-card * { position: relative; z-index: 1; }
+    .capture-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+    .live-label { display: flex; align-items: center; gap: 9px; font-size: 9px; font-weight: 800; letter-spacing: .14em; color: #c4cec7; }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #67736b; transition: background .2s; }
+    .recording .live-dot { background: var(--coral); box-shadow: 0 0 0 5px rgba(255,140,104,.1); animation: pulse 1.5s infinite; }
+    .engine-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 7px 10px; border: 1px solid var(--dark-line); border-radius: 20px; color: #aab7ae; font-size: 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .engine-pill .icon { width: 12px; height: 12px; }
+    .transcript-wrap { flex: 1; min-height: 190px; padding: 25px 0 4px; display: flex; flex-direction: column; }
+    #liveTranscript { display: block; width: 100%; flex: 1; min-height: 164px; max-height: 240px; resize: none; overflow-y: auto; border: 0; outline: 0; padding: 0; background: transparent; color: #f7faf7; caret-color: var(--accent); font-family: "Manrope", "Noto Sans Devanagari", sans-serif; font-size: clamp(19px, 2vw, 25px); font-weight: 450; line-height: 1.58; letter-spacing: -.02em; }
+    #liveTranscript::placeholder { color: #657169; opacity: 1; }
+    #liveTranscript::-webkit-scrollbar { width: 4px; }
+    #liveTranscript::-webkit-scrollbar-thumb { background: #3b4940; border-radius: 10px; }
+    .interim-text { min-height: 32px; color: #b0c2b5; font-size: 15px; line-height: 1.6; font-style: italic; margin-top: 6px; padding: 4px 8px; background: rgba(255,255,255,.04); border-radius: 8px; border-left: 2px solid var(--accent); }
+    .interim-text.active::after { content: ""; display: inline-block; width: 1px; height: 1.05em; margin-left: 4px; vertical-align: -.14em; background: var(--accent); animation: blink 1s steps(1) infinite; }
+    .wave-panel { position: relative; height: 80px; margin: 10px 0 15px; border-top: 1px solid rgba(255,255,255,.06); border-bottom: 1px solid rgba(255,255,255,.06); }
+    #waveCanvas { display: block; width: 100%; height: 100%; }
+    .wave-meta { position: absolute; top: 8px; left: 0; right: 0; display: flex; justify-content: space-between; pointer-events: none; color: #526057; font-size: 7px; font-weight: 800; letter-spacing: .15em; }
+    .capture-controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 15px; }
+    .capture-side { display: flex; align-items: center; gap: 8px; }
+    .capture-side.right { justify-content: flex-end; }
+    .dark-control { border: 1px solid var(--dark-line); background: rgba(255,255,255,.035); color: #a9b5ac; border-radius: 11px; min-height: 37px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 700; transition: background .2s, color .2s; }
+    .dark-control:hover:not(:disabled) { background: rgba(255,255,255,.08); color: #fff; }
+    .dark-control .icon { width: 14px; height: 14px; }
+    .mic-stack { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .mic-button { position: relative; width: 72px; height: 72px; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--dark); box-shadow: 0 10px 30px rgba(210,248,122,.14); transition: transform .25s, background .25s, box-shadow .25s; }
+    .mic-button:hover:not(:disabled) { transform: scale(1.055); box-shadow: 0 12px 35px rgba(210,248,122,.25); }
+    .mic-button .icon { width: 26px; height: 26px; stroke-width: 1.7; }
+    .mic-button::before, .mic-button::after { content: ""; position: absolute; inset: -8px; border: 1px solid rgba(210,248,122,.25); border-radius: 50%; opacity: 0; pointer-events: none; }
+    .recording .mic-button { background: var(--coral); box-shadow: 0 10px 35px rgba(255,140,104,.2); }
+    .recording .mic-button::before { opacity: 1; animation: ring 2s infinite; }
+    .recording .mic-button::after { opacity: 1; animation: ring 2s .7s infinite; }
+    .mic-hint { color: #839087; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
+    .capture-footer { display: flex; align-items: center; justify-content: center; gap: 13px; margin-top: 17px; color: #68766c; font-size: 8px; font-weight: 700; letter-spacing: .06em; }
+    .capture-footer span + span::before { content: "·"; margin-right: 13px; }
+    .session-card { min-width: 0; padding: 25px 24px; border: 1px solid rgba(222,227,218,.9); border-radius: 28px; background: rgba(255,255,255,.86); box-shadow: var(--shadow); display: flex; flex-direction: column; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+    .card-heading h2 { margin: 0; font-size: 14px; letter-spacing: -.02em; }
+    .tiny-badge { padding: 5px 8px; border-radius: 8px; background: #f0f3eb; color: var(--muted); font-size: 8px; font-weight: 750; }
+    .field { display: grid; gap: 8px; margin-bottom: 17px; }
+    .field label, .field-label { color: var(--muted); font-size: 9px; font-weight: 750; letter-spacing: .04em; }
+    .input, .select, .textarea { width: 100%; border: 1px solid var(--line); border-radius: 11px; background: #fafbf8; color: var(--ink); outline: 0; font-size: 11px; transition: border-color .2s, box-shadow .2s, background .2s; }
+    .input, .select { height: 42px; padding: 0 12px; }
+    .select { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%236e7871' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; }
+    .input:focus, .select:focus, .textarea:focus { border-color: #a5b78b; box-shadow: 0 0 0 3px rgba(164,187,130,.13); background: #fff; }
+    .input::placeholder, .textarea::placeholder { color: #a0a8a1; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 1px 0 18px; }
+    .toggle-copy strong { display: block; font-size: 10px; font-weight: 700; }
+    .toggle-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; }
+    .switch { position: relative; width: 36px; height: 21px; flex: 0 0 auto; }
+    .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .switch-track { position: absolute; inset: 0; border-radius: 30px; background: #d9ded6; transition: background .2s; cursor: pointer; }
+    .switch-track::after { content: ""; position: absolute; width: 15px; height: 15px; top: 3px; left: 3px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.15); transition: transform .2s; }
+    .switch input:checked + .switch-track { background: var(--dark); }
+    .switch input:checked + .switch-track::after { transform: translateX(15px); background: var(--accent); }
+    .switch input:focus-visible + .switch-track { outline: 3px solid rgba(128,174,252,.48); outline-offset: 3px; }
+    .session-divider { height: 1px; background: var(--line); margin: 1px 0 19px; }
+    .mix-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .mix-head span:first-child { font-size: 9px; font-weight: 750; }
+    #mixLabel { color: var(--muted); font-size: 8px; text-align: right; }
+    .mix-bar { display: flex; overflow: hidden; height: 6px; border-radius: 10px; background: #edf0e9; }
+    #hindiBar { width: 0; background: var(--coral); transition: width .4s; }
+    #englishBar { width: 0; background: var(--blue); transition: width .4s; }
+    .mix-legend { display: flex; gap: 14px; margin-top: 9px; color: var(--muted); font-size: 8px; }
+    .mix-legend span { display: flex; align-items: center; gap: 5px; }
+    .mix-legend i { width: 5px; height: 5px; border-radius: 50%; }
+    .mix-legend .hindi { background: var(--coral); }
+    .mix-legend .english { background: var(--blue); }
+    .session-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 21px 0 17px; }
+    .session-metric { padding: 12px; border-radius: 12px; background: var(--surface-soft); }
+    .session-metric strong { display: block; font-size: 17px; letter-spacing: -.04em; }
+    .session-metric span { display: block; margin-top: 3px; color: var(--muted); font-size: 8px; }
+    .speak-button { width: 100%; margin-top: auto; }
+    .privacy-note { display: flex; align-items: flex-start; gap: 7px; margin-top: 13px; color: var(--muted); font-size: 8px; line-height: 1.55; }
+    .privacy-note .icon { width: 12px; height: 12px; margin-top: 1px; color: #839365; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 20px 0 32px; animation: rise .7s .15s both; }
+    .stat-card { min-width: 0; padding: 19px 20px; border: 1px solid rgba(222,227,218,.85); border-radius: 18px; background: rgba(255,255,255,.68); display: flex; align-items: center; gap: 14px; transition: transform .25s, background .25s; }
+    .stat-card:hover { transform: translateY(-3px); background: #fff; }
+    .stat-icon { width: 39px; height: 39px; border-radius: 12px; display: grid; place-items: center; background: #edf2e5; color: #627443; }
+    .stat-card:nth-child(2) .stat-icon { background: #edf1f8; color: #5a7197; }
+    .stat-card:nth-child(3) .stat-icon { background: #f9eee8; color: #9c684f; }
+    .stat-card:nth-child(4) .stat-icon { background: #f4efe4; color: #927b42; }
+    .stat-icon .icon { width: 18px; height: 18px; }
+    .stat-value { font-size: 22px; font-weight: 700; line-height: 1; letter-spacing: -.04em; }
+    .stat-label { margin-top: 6px; color: var(--muted); font-size: 9px; white-space: nowrap; }
+    .history-panel { scroll-margin-top: 20px; overflow: hidden; border: 1px solid rgba(220,226,217,.95); border-radius: 24px; background: rgba(255,255,255,.88); box-shadow: var(--shadow); animation: rise .7s .2s both; }
+    .history-head { padding: 24px 25px 18px; display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+    .history-title-row { display: flex; align-items: center; gap: 10px; }
+    .history-head h2 { margin: 0; font-size: 18px; letter-spacing: -.035em; }
+    .count-pill { padding: 4px 8px; border-radius: 20px; background: #edf1e8; color: var(--muted); font-size: 9px; font-weight: 750; }
+    .history-head p { margin: 6px 0 0; color: var(--muted); font-size: 10px; }
+    .history-actions { display: flex; gap: 8px; }
+    .filters { display: grid; grid-template-columns: minmax(190px, 1fr) 170px 140px auto; gap: 9px; padding: 0 25px 19px; border-bottom: 1px solid var(--line); }
+    .search-wrap { position: relative; }
+    .search-wrap .icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 15px; height: 15px; color: #929c94; }
+    .search-wrap .input { padding-left: 36px; padding-right: 31px; background: #fff; }
+    .search-key { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); color: #a0a8a1; font-size: 9px; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+    .filters .select { background-color: #fff; }
+    .favorite-filter { height: 42px; padding: 0 13px; border: 1px solid var(--line); border-radius: 11px; background: #fff; color: var(--muted); display: flex; align-items: center; gap: 7px; font-size: 10px; font-weight: 700; }
+    .favorite-filter .icon { width: 15px; height: 15px; }
+    .favorite-filter.active { background: #f5f0df; border-color: #e5d8ac; color: #806922; }
+    .favorite-filter.active .icon { fill: currentColor; }
+    .history-table-head, .history-row { display: grid; grid-template-columns: minmax(250px, 1fr) 140px 145px 75px 156px; gap: 14px; align-items: center; }
+    .history-table-head { padding: 13px 25px; background: #fafbf8; color: #949d96; font-size: 8px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .history-table-head span:last-child { text-align: right; }
+    .history-list { min-height: 130px; }
+    .history-row { padding: 17px 25px; border-top: 1px solid #edf0ea; transition: background .2s; }
+    .history-row:first-child { border-top: 0; }
+    .history-row:hover { background: #fbfcf9; }
+    .transcript-cell { min-width: 0; }
+    .transcript-title-button { max-width: 100%; border: 0; padding: 0; background: none; display: flex; align-items: center; gap: 7px; text-align: left; font-size: 11px; font-weight: 750; }
+    .transcript-title-button span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .transcript-title-button:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+    .sample-badge { flex: 0 0 auto; padding: 2px 5px; border-radius: 4px; background: #f0f2ed; color: #899189; font-size: 7px; text-transform: uppercase; letter-spacing: .06em; }
+    .transcript-snippet { margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .language-tag { display: inline-flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 8px; background: #f0f3ec; color: #63705f; font-size: 8px; font-weight: 700; white-space: nowrap; }
+    .language-tag::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: #8ca468; }
+    .language-tag.en-IN, .language-tag.en-US { background: #eef2f8; color: #5c718e; }
+    .language-tag.en-IN::before, .language-tag.en-US::before { background: #7f9fca; }
+    .language-tag.hi-IN { background: #faefea; color: #986a55; }
+    .language-tag.hi-IN::before { background: #d69172; }
+    .date-cell { color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .duration-cell { color: var(--muted); font-size: 9px; font-variant-numeric: tabular-nums; }
+    .row-actions { display: flex; justify-content: flex-end; align-items: center; gap: 3px; }
+    .icon-button { width: 31px; height: 31px; padding: 0; border: 0; border-radius: 9px; display: inline-grid; place-items: center; background: transparent; color: #879087; transition: background .2s, color .2s, transform .2s; }
+    .icon-button:hover { background: #edf0e9; color: var(--ink); transform: translateY(-1px); }
+    .icon-button .icon { width: 15px; height: 15px; }
+    .icon-button.favorite { color: #a48530; }
+    .icon-button.favorite .icon { fill: #e3c865; stroke: #a48530; }
+    .icon-button.delete:hover { background: #faece9; color: var(--danger); }
+    .empty-state { padding: 46px 25px 50px; text-align: center; }
+    .empty-icon { width: 50px; height: 50px; margin: 0 auto 14px; display: grid; place-items: center; border-radius: 16px; background: #f0f3eb; color: #7b8c64; }
+    .empty-state h3 { margin: 0; font-size: 13px; }
+    .empty-state p { margin: 7px auto 16px; max-width: 330px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .history-footer { display: flex; justify-content: space-between; align-items: center; gap: 15px; padding: 14px 25px; border-top: 1px solid var(--line); background: #fafbf8; }
+    #resultCount { color: var(--muted); font-size: 9px; }
+    .text-button { border: 0; background: none; color: #65734f; padding: 5px; font-size: 9px; font-weight: 750; display: inline-flex; align-items: center; gap: 6px; }
+    .text-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .text-button .icon { width: 13px; height: 13px; }
+    .page-footer { display: flex; justify-content: space-between; gap: 20px; padding: 24px 4px 0; color: #8d968f; font-size: 8px; line-height: 1.6; }
+    .page-footer span:last-child { text-align: right; }
+    .modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: rgba(13,20,16,.52); backdrop-filter: blur(8px); animation: fade .2s both; }
+    .modal-card { width: min(100%, 590px); max-height: calc(100vh - 40px); max-height: calc(100dvh - 40px); overflow-y: auto; border-radius: 24px; background: #fff; box-shadow: var(--shadow-lg); animation: modalIn .25s both; }
+    .modal-card.small { width: min(100%, 420px); }
+    .modal-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding: 24px 25px 18px; }
+    .modal-head h2 { margin: 0; font-size: 20px; letter-spacing: -.04em; }
+    .modal-head p { margin: 6px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .modal-close { flex: 0 0 auto; }
+    .modal-body { padding: 0 25px 24px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 17px 25px; border-top: 1px solid var(--line); background: #fafbf8; }
+    .textarea { min-height: 175px; resize: vertical; padding: 13px; line-height: 1.75; }
+    .modal-two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .word-hint { text-align: right; margin-top: -10px; margin-bottom: 12px; color: var(--muted); font-size: 8px; }
+    .provider-options { display: grid; gap: 9px; margin-bottom: 18px; }
+    .provider-option { position: relative; display: flex; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 13px; cursor: pointer; transition: border-color .2s, background .2s; }
+    .provider-option:has(input:checked) { border-color: #9aae7b; background: #f6f9f0; }
+    .provider-option input { margin: 3px 0 0; accent-color: var(--dark); }
+    .provider-option strong { display: block; font-size: 11px; }
+    .provider-option span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .settings-section-title { margin: 22px 0 11px; padding-top: 19px; border-top: 1px solid var(--line); font-size: 10px; font-weight: 800; }
+    .settings-data-row { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 10px 0; }
+    .settings-data-row strong { display: block; font-size: 10px; }
+    .settings-data-row span { display: block; color: var(--muted); font-size: 8px; margin-top: 3px; line-height: 1.5; }
+    .confirm-symbol { width: 48px; height: 48px; margin-bottom: 16px; border-radius: 15px; display: grid; place-items: center; background: #faece8; color: var(--danger); }
+    .confirm-symbol .icon { width: 22px; height: 22px; }
+    .toast-stack { position: fixed; z-index: 200; top: 20px; right: 20px; display: grid; gap: 9px; width: min(360px, calc(100vw - 32px)); pointer-events: none; }
+    .toast { display: flex; align-items: flex-start; gap: 11px; padding: 14px 15px; border: 1px solid rgba(255,255,255,.1); border-radius: 14px; background: rgba(20,27,23,.96); color: #fff; box-shadow: 0 16px 40px rgba(0,0,0,.2); backdrop-filter: blur(12px); font-size: 10px; line-height: 1.55; animation: toastIn .3s both; pointer-events: auto; }
+    .toast .icon { width: 17px; height: 17px; color: var(--accent); margin-top: 1px; }
+    .toast.error .icon { color: #ff9b82; }
+    .toast.leaving { animation: toastOut .25s both; }
+
+    @keyframes rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes modalIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes toastIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes toastOut { to { opacity: 0; transform: translateX(20px); } }
+    @keyframes pulse { 50% { opacity: .45; } }
+    @keyframes blink { 50% { opacity: 0; } }
+    @keyframes ring { 0% { transform: scale(.88); opacity: .65; } 100% { transform: scale(1.45); opacity: 0; } }
+
+    @media (max-width: 1220px) {
+      :root { --sidebar: 88px; }
+      .sidebar { padding: 28px 14px 20px; align-items: center; }
+      .brand { padding: 0; margin-bottom: 43px; }
+      .brand-name, .nav-kicker, .nav-item span:not(.nav-count), .nav-count, .storage-card, .workspace div:not(.workspace-avatar) { display: none; }
+      .side-nav { width: 100%; }
+      .nav-item { justify-content: center; padding: 13px; }
+      .workspace { padding: 8px 0; }
+      .main { padding-left: 30px; padding-right: 30px; }
+      .studio-grid { grid-template-columns: minmax(0, 1.5fr) minmax(260px, .75fr); }
+      .history-table-head, .history-row { grid-template-columns: minmax(220px,1fr) 125px 75px 145px; }
+      .history-table-head :nth-child(3), .history-row :nth-child(3) { display: none; }
+    }
+    @media (max-width: 960px) {
+      .studio-grid { grid-template-columns: 1fr; }
+      .session-card { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+      .session-card .card-heading { grid-column: 1 / -1; }
+      .session-divider { display: none; }
+      .session-metrics { margin-top: 0; }
+      .speak-button { margin-top: 0; align-self: end; }
+      .privacy-note { grid-column: 1 / -1; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .filters { grid-template-columns: 1fr 1fr; }
+      .search-wrap { grid-column: 1 / -1; }
+      .history-table-head, .history-row { grid-template-columns: minmax(200px,1fr) 120px 70px 130px; }
+    }
+    @media (max-width: 720px) {
+      :root { --sidebar: 0px; }
+      .app-shell { display: block; }
+      .sidebar { position: fixed; top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: 68px; padding: 8px 18px calc(8px + env(safe-area-inset-bottom)); display: block; border-right: 0; border-top: 1px solid var(--line); background: rgba(250,251,247,.94); }
+      .brand, .sidebar-spacer, .workspace { display: none; }
+      .side-nav { display: flex; justify-content: space-around; gap: 4px; }
+      .nav-item { width: auto; min-width: 58px; padding: 11px 15px; }
+      .nav-item .icon { width: 20px; height: 20px; }
+      .main { padding: 0 18px 92px; }
+      .topbar { height: 76px; }
+      .save-indicator { display: none; }
+      .hero { padding-top: 20px; }
+      h1 { font-size: 40px; }
+      .hero-subtitle { font-size: 11px; }
+      .capture-card { padding: 22px 20px 19px; border-radius: 23px; min-height: 500px; }
+      .session-card { display: block; padding: 22px 20px; border-radius: 23px; }
+      .session-divider { display: block; }
+      .session-metrics { margin-top: 21px; }
+      .speak-button { margin-top: 3px; }
+      .history-head { padding: 20px; }
+      .history-head p { display: none; }
+      .history-actions .btn span.optional { display: none; }
+      .filters { padding: 0 20px 17px; }
+      .history-table-head { display: none; }
+      .history-row { position: relative; grid-template-columns: 1fr auto; gap: 11px; padding: 19px 20px; }
+      .history-row :nth-child(2) { grid-column: 1; }
+      .history-row :nth-child(4) { position: absolute; right: 20px; top: 55px; }
+      .row-actions { grid-column: 1 / -1; justify-content: flex-start; border-top: 1px solid #edf0e9; padding-top: 9px; }
+      .transcript-cell { grid-column: 1 / -1; padding-right: 0; }
+      .transcript-snippet { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+      .history-footer { padding: 13px 20px; }
+      .page-footer { display: block; }
+      .page-footer span:last-child { display: block; text-align: left; margin-top: 5px; }
+    }
+    @media (max-width: 480px) {
+      .main { padding-left: 13px; padding-right: 13px; }
+      .top-actions .btn { width: 40px; padding: 0; }
+      .top-actions .btn span { display: none; }
+      .date-line { font-size: 11px; }
+      .greeting { font-size: 9px; }
+      h1 { font-size: 36px; }
+      .capture-card { min-height: 515px; }
+      .engine-pill { max-width: 140px; }
+      .dark-control span { display: none; }
+      .dark-control { width: 38px; padding: 0; justify-content: center; }
+      .capture-controls { gap: 8px; }
+      .stats-grid { gap: 9px; }
+      .stat-card { padding: 15px 13px; gap: 10px; }
+      .stat-icon { width: 33px; height: 33px; }
+      .stat-value { font-size: 19px; }
+      .stat-label { font-size: 8px; }
+      .history-head { align-items: center; }
+      .history-head h2 { font-size: 16px; }
+      .history-actions .btn { width: 39px; padding: 0; }
+      .history-actions .btn span { display: none; }
+      .filters { grid-template-columns: 1fr; }
+      .search-wrap { grid-column: auto; }
+      .favorite-filter { justify-content: center; }
+      .modal { padding: 10px; }
+      .modal-card { max-height: calc(100dvh - 20px); border-radius: 20px; }
+      .modal-head, .modal-body { padding-left: 20px; padding-right: 20px; }
+      .modal-footer { padding-left: 20px; padding-right: 20px; }
+      .modal-two-col { grid-template-columns: 1fr; gap: 0; }
+      .toast-stack { top: 12px; right: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Icons SVG definition -->
+  <svg width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true">
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-studio" viewBox="0 0 24 24"><path d="M4 14v-4M8 17V7M12 20V4M16 16V8M20 14v-4"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7Z"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l4 4v16H6Z"/><path d="M14 2v5h5M9 13h6M9 17h5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-words" viewBox="0 0 24 24"><path d="M4 5h16M4 10h11M4 15h16M4 20h8"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M5 9H2v6h3l5 4V5ZM15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 21h20ZM12 9v5M12 18h.01"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h12l3 3v15H4V3Z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="#studio" aria-label="Vaak home">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 13v-2M7 17V7M12 21V3M17 16V8M21 13v-2"/></svg>
+        </span>
+        <span class="brand-name">DHWANI<span>..</span></span>
+      </a>
+      <div class="nav-kicker">Workspace</div>
+      <nav class="side-nav" aria-label="Primary navigation">
+        <button class="nav-item active" data-nav="studio" title="Live studio">
+          <svg class="icon"><use href="#i-studio"/></svg><span>Live studio</span>
+        </button>
+        <button class="nav-item" data-nav="history" title="Transcripts">
+          <svg class="icon"><use href="#i-history"/></svg><span>Transcripts</span><span class="nav-count" id="navCount">0</span>
+        </button>
+        <button class="nav-item" data-nav="favorites" title="Favorites">
+          <svg class="icon"><use href="#i-star"/></svg><span>Favorites</span>
+        </button>
+        <button class="nav-item" id="settingsButton" title="Settings">
+          <svg class="icon"><use href="#i-settings"/></svg><span>Settings</span>
+        </button>
+      </nav>
+      <div class="sidebar-spacer"></div>
+      <div class="storage-card">
+        <div class="storage-head">
+          <div class="storage-icon"><svg class="icon"><use href="#i-database"/></svg></div>
+          <div>
+            <div class="storage-title">Local workspace</div>
+            <div class="storage-sub">SQLite relational database</div>
+          </div>
+        </div>
+        <div class="storage-status">
+          <span class="status-dot" id="storageDot"></span><span id="storageStatus">Initializing database…</span>
+        </div>
+      </div>
+      <div class="workspace">
+        <div class="workspace-avatar">YW</div>
+        <div>
+          <div class="workspace-name">Your workspace</div>
+          <div class="workspace-plan">Private · local-first</div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div>
+          <div class="date-line" id="todayLabel">Today</div>
+          <div class="greeting" id="greetingLabel">Welcome to your transcription studio</div>
+        </div>
+        <div class="top-actions">
+          <div class="save-indicator">
+            <svg class="icon"><use href="#i-check"/></svg><span id="saveIndicatorText">Preparing local storage</span>
+          </div>
+          <button class="btn btn-dark" id="newSessionTop">
+            <svg class="icon"><use href="#i-plus"/></svg><span>New session</span>
+          </button>
+        </div>
+      </header>
+
+      <section class="hero" id="studio">
+        <div class="hero-heading">
+          <div class="eyebrow">Multilingual speech intelligence</div>
+          <h1>Speak freely. <em>Keep every word.</em></h1>
+          <p class="hero-subtitle">Real-time speech recognition for natural, mixed-language conversations. Press the microphone button and speak in Hindi, English, or Hinglish—your speech will be transcribed live.</p>
+        </div>
+
+        <div class="studio-grid">
+          <!-- Capture Card -->
+          <article class="capture-card" id="captureCard">
+            <div class="capture-top">
+              <div class="live-label">
+                <span class="live-dot"></span><span id="liveStatus">READY TO TRANSCRIBE</span>
+              </div>
+              <div class="engine-pill">
+                <svg class="icon"><use href="#i-studio"/></svg><span id="engineLabel">Web Speech API (Microphone)</span>
+              </div>
+            </div>
+
+            <div class="transcript-wrap">
+              <textarea id="liveTranscript" spellcheck="true" aria-label="Live transcript" placeholder="Your live words will appear here as you speak into your microphone. Select your spoken language in session setup if needed."></textarea>
+              <div class="interim-text" id="interimText" aria-live="polite"></div>
+            </div>
+
+            <div class="wave-panel">
+              <canvas id="waveCanvas" aria-label="Microphone audio waveform"></canvas>
+              <div class="wave-meta">
+                <span>INPUT / MIC CHANNEL 01</span>
+                <span id="waveState">MICROPHONE IDLE</span>
+              </div>
+            </div>
+
+            <div class="capture-controls">
+              <div class="capture-side">
+                <button class="dark-control" id="clearSessionButton" disabled title="Clear studio">
+                  <svg class="icon"><use href="#i-trash"/></svg><span>Clear</span>
+                </button>
+              </div>
+              <div class="mic-stack">
+                <button class="mic-button" id="micButton" disabled aria-label="Start recording" title="Start microphone speech recognition (Ctrl + Shift + M)">
+                  <svg class="icon" id="micIconUse"><use href="#i-mic"/></svg>
+                </button>
+                <span class="mic-hint" id="micHint">TAP TO SPEAK</span>
+              </div>
+              <div class="capture-side right">
+                <button class="dark-control" id="saveSessionButton" disabled>
+                  <svg class="icon"><use href="#i-save"/></svg><span id="saveSessionLabel">Save</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="capture-footer">
+              <span id="captureTimer">00:00</span>
+              <span id="captureWords">0 WORDS</span>
+              <span id="captureConfidence">CONFIDENCE —</span>
+            </div>
+          </article>
+
+          <!-- Session Card -->
+          <aside class="session-card">
+            <div class="card-heading">
+              <h2>Session setup</h2>
+              <span class="tiny-badge">REAL-TIME MIC</span>
+            </div>
+
+            <div class="field">
+              <label for="sessionTitle">SESSION NAME</label>
+              <input class="input" id="sessionTitle" maxlength="90" placeholder="Auto-generated from speech" />
+            </div>
+
+            <div class="field">
+              <label for="sessionLanguage">SPOKEN LANGUAGE</label>
+              <select class="select" id="sessionLanguage">
+                <option value="mixed">Hindi + English · Hinglish</option>
+                <option value="hi-IN">हिन्दी · Hindi</option>
+                <option value="en-IN">English · India</option>
+                <option value="en-US">English · United States</option>
+              </select>
+            </div>
+
+            <div class="toggle-row">
+              <div class="toggle-copy">
+                <strong>Auto-save session</strong>
+                <span>Save when recording stops</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="sessionAutoSave" checked aria-label="Auto-save session" />
+                <span class="switch-track"></span>
+              </label>
+            </div>
+
+            <div class="session-divider"></div>
+
+            <div>
+              <div class="mix-head">
+                <span>Language mix</span>
+                <span id="mixLabel">Waiting for speech</span>
+              </div>
+              <div class="mix-bar">
+                <div id="hindiBar"></div>
+                <div id="englishBar"></div>
+              </div>
+              <div class="mix-legend">
+                <span><i class="hindi"></i>Hindi</span>
+                <span><i class="english"></i>English</span>
+              </div>
+            </div>
+
+            <div class="session-metrics">
+              <div class="session-metric">
+                <strong id="sessionWordMetric">0</strong>
+                <span>Words captured</span>
+              </div>
+              <div class="session-metric">
+                <strong id="sessionTimeMetric">0:00</strong>
+                <span>Speaking time</span>
+              </div>
+            </div>
+
+            <button class="btn btn-light speak-button" id="speakLiveButton" disabled>
+              <svg class="icon"><use href="#i-volume"/></svg><span>Read transcript</span>
+            </button>
+
+            <div class="privacy-note">
+              <svg class="icon"><use href="#i-lock"/></svg>
+              <span>Speech is transcribed live. Transcripts are stored locally in SQLite database in your browser.</span>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- Stats -->
+      <section class="stats-grid" aria-label="Transcription statistics">
+        <article class="stat-card">
+          <div class="stat-icon"><svg class="icon"><use href="#i-file"/></svg></div>
+          <div>
+            <div class="stat-value" id="statTranscripts">0</div>
+            <div class="stat-label">Saved transcripts</div>
+          </div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon"><svg class="icon"><use href="#i-words"/></svg></div>
+          <div>
+            <div class="stat-value" id="statWords">0</div>
+            <div class="stat-label">Words captured</div>
+          </div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon"><svg class="icon"><use href="#i-clock"/></svg></div>
+          <div>
+            <div class="stat-value" id="statTime">0m</div>
+            <div class="stat-label">Total speaking time</div>
+          </div>
+        </article>
+        <article class="stat-card">
+          <div class="stat-icon"><svg class="icon"><use href="#i-star"/></svg></div>
+          <div>
+            <div class="stat-value" id="statFavorites">0</div>
+            <div class="stat-label">Favorite transcripts</div>
+          </div>
+        </article>
+      </section>
+
+      <!-- History -->
+      <section class="history-panel" id="history">
+        <div class="history-head">
+          <div>
+            <div class="history-title-row">
+              <h2>Transcription library</h2>
+              <span class="count-pill" id="libraryCount">0 total</span>
+            </div>
+            <p>Search, edit, replay, export, or remove any saved conversation.</p>
+          </div>
+          <div class="history-actions">
+            <button class="btn btn-light" id="exportButton">
+              <svg class="icon"><use href="#i-download"/></svg><span class="optional">Export</span>
+            </button>
+            <button class="btn btn-dark" id="newManualButton">
+              <svg class="icon"><use href="#i-plus"/></svg><span>New transcript</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="filters">
+          <div class="search-wrap">
+            <svg class="icon"><use href="#i-search"/></svg>
+            <input class="input" id="historySearch" type="search" placeholder="Search titles and transcript text…" aria-label="Search transcripts" />
+            <span class="search-key">/</span>
+          </div>
+          <select class="select" id="languageFilter" aria-label="Filter by language">
+            <option value="all">All languages</option>
+            <option value="mixed">Hindi + English</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="en-IN">English · India</option>
+            <option value="en-US">English · US</option>
+          </select>
+          <select class="select" id="sortFilter" aria-label="Sort transcripts">
+            <option value="newest">Newest first</option>
+            <option value="oldest">Oldest first</option>
+            <option value="longest">Most words</option>
+            <option value="title">Title A–Z</option>
+          </select>
+          <button class="favorite-filter" id="favoriteFilter" aria-pressed="false">
+            <svg class="icon"><use href="#i-star"/></svg>Favorites
+          </button>
+        </div>
+
+        <div class="history-table-head">
+          <span>Transcript</span>
+          <span>Language</span>
+          <span>Created</span>
+          <span>Duration</span>
+          <span>Actions</span>
+        </div>
+
+        <div class="history-list" id="historyList"></div>
+
+        <div class="history-footer">
+          <span id="resultCount">Loading transcripts…</span>
+          <button class="text-button" id="exportCsvButton">
+            <svg class="icon"><use href="#i-download"/></svg>Download CSV
+          </button>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        <span>Vaak Studio · Real-time Speech Recognition &amp; Multilingual Transcription</span>
+        <span>SQLite persistence · Web Speech API / Web Audio spectrum · Local text-to-speech</span>
+      </footer>
+    </main>
+  </div>
+
+  <!-- Modals -->
+  <div class="modal" id="editorModal" hidden role="dialog" aria-modal="true" aria-labelledby="editorHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="editorHeading">New transcript</h2>
+          <p id="editorSubtitle">Write or paste a transcript into your local library.</p>
+        </div>
+        <button class="icon-button modal-close" data-close="editorModal" aria-label="Close">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form id="editorForm">
+        <div class="modal-body">
+          <input type="hidden" id="editorId" />
+          <div class="field">
+            <label for="editorTitle">TITLE</label>
+            <input class="input" id="editorTitle" maxlength="90" placeholder="Untitled transcript" />
+          </div>
+          <div class="field">
+            <label for="editorContent">TRANSCRIPT</label>
+            <textarea class="textarea" id="editorContent" placeholder="Type or paste transcript text…" required></textarea>
+          </div>
+          <div class="word-hint" id="editorWordHint">0 words</div>
+          <div class="modal-two-col">
+            <div class="field">
+              <label for="editorLanguage">LANGUAGE</label>
+              <select class="select" id="editorLanguage">
+                <option value="mixed">Hindi + English · Hinglish</option>
+                <option value="hi-IN">हिन्दी · Hindi</option>
+                <option value="en-IN">English · India</option>
+                <option value="en-US">English · United States</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="editorDuration">DURATION (SECONDS)</label>
+              <input class="input" id="editorDuration" type="number" min="0" max="359999" value="0" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-close="editorModal">Cancel</button>
+          <button type="submit" class="btn btn-dark">
+            <svg class="icon"><use href="#i-save"/></svg>Save transcript
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="settingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="settingsHeading">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <h2 id="settingsHeading">Studio settings</h2>
+          <p>Choose your real-time speech engine and manage local data.</p>
+        </div>
+        <button class="icon-button modal-close" data-close="settingsModal" aria-label="Close">
+          <svg class="icon"><use href="#i-x"/></svg>
+        </button>
+      </div>
+      <form id="settingsForm">
+        <div class="modal-body">
+          <div class="field-label" style="margin-bottom:9px">SPEECH-TO-TEXT PROVIDER</div>
+          <div class="provider-options">
+            <label class="provider-option">
+              <input type="radio" name="provider" value="browser" checked />
+              <div>
+                <strong>Browser Web Speech API (Microphone)</strong>
+                <span>Real microphone speech recognition with continuous live results. Supported natively in Chrome, Edge, Safari, Opera, & Brave.</span>
+              </div>
+            </label>
+            <label class="provider-option">
+              <input type="radio" name="provider" value="simulation" />
+              <div>
+                <strong>Simulated Speech Demo</strong>
+                <span>Simulate live speech input for testing without a microphone.</span>
+              </div>
+            </label>
+          </div>
+          <div class="toggle-row">
+            <div class="toggle-copy">
+              <strong>Auto-save completed sessions</strong>
+              <span>Persist final text as soon as capture stops</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="settingsAutoSave" checked />
+              <span class="switch-track"></span>
+            </label>
+          </div>
+
+          <div class="settings-section-title">LOCAL DATABASE</div>
+          <div class="settings-data-row">
+            <div>
+              <strong>SQLite relational storage</strong>
+              <span>A real transcripts table with SQL-based create, read, update, and delete operations.</span>
+            </div>
+            <button type="button" class="btn btn-light" id="exportSqliteButton">
+              <svg class="icon"><use href="#i-database"/></svg>Export .sqlite
+            </button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-close="settingsModal">Cancel</button>
+          <button type="submit" class="btn btn-dark">Save settings</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal" id="confirmModal" hidden role="dialog" aria-modal="true" aria-labelledby="confirmHeading">
+    <div class="modal-card small">
+      <div class="modal-body" style="padding-top:26px">
+        <div class="confirm-symbol">
+          <svg class="icon"><use href="#i-alert"/></svg>
+        </div>
+        <h2 id="confirmHeading" style="margin:0;font-size:20px;letter-spacing:-.04em">Delete transcript?</h2>
+        <p id="confirmMessage" style="margin:9px 0 0;color:var(--muted);font-size:10px;line-height:1.7">This action cannot be undone.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-light" data-close="confirmModal">Cancel</button>
+        <button class="btn btn-danger" id="confirmActionButton">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const $ = (selector, root = document) => root.querySelector(selector);
+      const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+      const DB_KEY = "vaak_sqlite_database_v1";
+      const SETTINGS_KEY = "vaak_studio_settings_v1";
+
+      const languageNames = {
+        mixed: "Hindi + English",
+        "hi-IN": "Hindi",
+        "en-IN": "English · India",
+        "en-US": "English · US"
+      };
+
+      let db = null;
+      let dbReady = false;
+      let storageWarningShown = false;
+      let finalTranscript = "";
+      let interimTranscript = "";
+      let currentSessionId = null;
+      let sessionDirty = false;
+      let isListening = false;
+      let isStarting = false;
+      let shouldListen = false;
+
+      // Real Speech Recognition & Web Audio API globals
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let recognition = null;
+      let mediaStream = null;
+      let audioContext = null;
+      let audioSource = null;
+      let analyser = null;
+      let audioDataArray = null;
+
+      // Simulation fallback timer
+      let simInterval = null;
+      let simIndex = 0;
+      const simSentences = [
+        "Hello, this is a live transcription session.",
+        "नमस्ते, मैं वैक में रियल-टाइम बोल रहा हूँ।",
+        "We can mix Hindi and English seamlessly.",
+        "यह बहुत आसानी से काम करता है।",
+        "Your spoken words update in real-time as you speak."
+      ];
+
+      let captureToken = 0;
+      let elapsedBefore = 0;
+      let startedAt = 0;
+      let currentDuration = 0;
+      let clockRunning = false;
+      let clockTimer = null;
+      let confidenceTotal = 0;
+      let confidenceCount = 0;
+      let favoritesOnly = false;
+      let confirmCallback = null;
+      let speaking = false;
+
+      let settings = {
+        provider: SpeechRecognition ? "browser" : "simulation",
+        autoSave: true,
+        language: "mixed"
+      };
+
+      try {
+        const stored = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+        if (stored && typeof stored === "object") settings = { ...settings, ...stored };
+      } catch (_) {}
+
+      const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+      const escapeHTML = (value = "") => String(value).replace(/[&<>'"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#39;", '"': "&quot;" })[char]);
+
+      function countWords(text) {
+        const clean = String(text || "").trim();
+        return clean ? clean.split(/\s+/u).filter(Boolean).length : 0;
+      }
+
+      function joinText(first, second) {
+        const a = String(first || "").trim();
+        const b = String(second || "").trim();
+        if (!a) return b;
+        if (!b) return a;
+        return `${a} ${b}`;
+      }
+
+      function deriveTitle(text) {
+        const words = String(text || "").trim().split(/\s+/u).filter(Boolean).slice(0, 8).join(" ");
+        if (!words) return "Untitled transcript";
+        return words.length > 62 ? `${words.slice(0, 59).trim()}…` : words;
+      }
+
+      function formatClock(milliseconds) {
+        const total = Math.max(0, Math.floor(milliseconds / 1000));
+        const minutes = Math.floor(total / 60);
+        const seconds = total % 60;
+        return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+      }
+
+      function formatShortDuration(seconds) {
+        const value = Math.max(0, Number(seconds) || 0);
+        if (value < 60) return `${Math.round(value)}s`;
+        const minutes = Math.floor(value / 60);
+        const remaining = Math.round(value % 60);
+        return remaining ? `${minutes}m ${remaining}s` : `${minutes}m`;
+      }
+
+      function formatTotalTime(seconds) {
+        const value = Number(seconds) || 0;
+        if (value < 60) return `${Math.round(value)}s`;
+        if (value < 3600) return `${Math.round(value / 60)}m`;
+        const hours = Math.floor(value / 3600);
+        const minutes = Math.round((value % 3600) / 60);
+        return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+      }
+
+      function formatDate(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) return "—";
+        const now = new Date();
+        const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const startDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+        const dayDiff = Math.round((startToday - startDate) / 86400000);
+        const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" }).format(date);
+        if (dayDiff === 0) return `Today, ${time}`;
+        if (dayDiff === 1) return `Yesterday, ${time}`;
+        return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: date.getFullYear() !== now.getFullYear() ? "numeric" : undefined }).format(date);
+      }
+
+      function toast(message, type = "success", duration = 4000) {
+        const item = document.createElement("div");
+        item.className = `toast ${type}`;
+        item.innerHTML = icon(type === "error" ? "alert" : "check");
+        const text = document.createElement("span");
+        text.textContent = message;
+        item.appendChild(text);
+        $("#toastStack").appendChild(item);
+        setTimeout(() => {
+          item.classList.add("leaving");
+          setTimeout(() => item.remove(), 260);
+        }, duration);
+      }
+
+      function showSavedIndicator(message = "Saved to local database") {
+        $("#saveIndicatorText").textContent = message;
+        clearTimeout(showSavedIndicator.timer);
+        showSavedIndicator.timer = setTimeout(() => {
+          if (dbReady) $("#saveIndicatorText").textContent = "Local database ready";
+        }, 2600);
+      }
+
+      function base64ToBytes(base64) {
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return bytes;
+      }
+
+      function bytesToBase64(bytes) {
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + chunkSize, bytes.length)));
+        }
+        return btoa(binary);
+      }
+
+      function queryAll(sql, params = []) {
+        const statement = db.prepare(sql);
+        const rows = [];
+        try {
+          statement.bind(params);
+          while (statement.step()) rows.push(statement.getAsObject());
+        } finally {
+          statement.free();
+        }
+        return rows;
+      }
+
+      function queryOne(sql, params = []) {
+        return queryAll(sql, params)[0] || null;
+      }
+
+      function persistDatabase() {
+        if (!db) return false;
+        try {
+          const data = db.export();
+          localStorage.setItem(DB_KEY, bytesToBase64(data));
+          $("#storageDot").className = "status-dot ready";
+          $("#storageStatus").textContent = "All changes saved locally";
+          return true;
+        } catch (error) {
+          $("#storageDot").className = "status-dot error";
+          $("#storageStatus").textContent = "In-memory only";
+          if (!storageWarningShown) {
+            storageWarningShown = true;
+            toast("Browser storage is unavailable or full. Export your SQLite database to keep a backup.", "error", 6500);
+          }
+          return false;
+        }
+      }
+
+      async function initDatabase() {
+        try {
+          if (typeof initSqlJs !== "function") throw new Error("SQL.js did not load");
+          const SQL = await initSqlJs({ locateFile: file => `https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/${file}` });
+          const saved = localStorage.getItem(DB_KEY);
+          db = saved ? new SQL.Database(base64ToBytes(saved)) : new SQL.Database();
+          db.run(`CREATE TABLE IF NOT EXISTS transcripts (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, content TEXT NOT NULL, language TEXT NOT NULL DEFAULT 'mixed', duration INTEGER NOT NULL DEFAULT 0, word_count INTEGER NOT NULL DEFAULT 0, confidence REAL NOT NULL DEFAULT 0, is_favorite INTEGER NOT NULL DEFAULT 0, source TEXT NOT NULL DEFAULT 'microphone', created_at TEXT NOT NULL, updated_at TEXT NOT NULL);`);
+          db.run(`CREATE INDEX IF NOT EXISTS idx_transcripts_created ON transcripts(created_at DESC);`);
+          db.run(`CREATE INDEX IF NOT EXISTS idx_transcripts_favorite ON transcripts(is_favorite);`);
+
+          if (!saved && Number(queryOne("SELECT COUNT(*) AS count FROM transcripts").count) === 0) {
+            seedExamples();
+          }
+
+          dbReady = true;
+          persistDatabase();
+          $("#micButton").disabled = false;
+          $("#storageDot").className = "status-dot ready";
+          $("#storageStatus").textContent = "SQLite ready · saved locally";
+          $("#saveIndicatorText").textContent = "Local database ready";
+          refreshLibrary();
+        } catch (error) {
+          console.error(error);
+          $("#storageDot").className = "status-dot error";
+          $("#storageStatus").textContent = "Database unavailable";
+          $("#saveIndicatorText").textContent = "Database could not initialize";
+          $("#resultCount").textContent = "Database unavailable";
+          $("#historyList").innerHTML = `<div class="empty-state"><div class="empty-icon">${icon("database")}</div><h3>Could not open local database</h3><p>Check network connection for SQL.js library setup.</p></div>`;
+          toast("SQLite engine could not initialize. Transcripts will remain temporary.", "error", 6000);
+        }
+      }
+
+      function seedExamples() {
+        const now = Date.now();
+        const examples = [
+          {
+            title: "Team sync — product launch",
+            content: "Kal hum launch checklist review karenge, और फिर final assets export कर देंगे. Please make sure the onboarding flow is ready before Friday.",
+            language: "mixed",
+            duration: 84,
+            favorite: 1,
+            created: new Date(now - 22 * 60000).toISOString()
+          },
+          {
+            title: "Weekend grocery reminder",
+            content: "Please remind me to buy दूध, coffee beans और थोड़े फल. Saturday morning पर farmer's market भी चल सकते हैं.",
+            language: "mixed",
+            duration: 29,
+            favorite: 0,
+            created: new Date(now - 26 * 3600000).toISOString()
+          },
+          {
+            title: "A quieter Saturday morning",
+            content: "Saturday morning should start with a long walk, a quiet cup of chai, and no notifications for at least an hour.",
+            language: "en-IN",
+            duration: 41,
+            favorite: 0,
+            created: new Date(now - 3 * 86400000).toISOString()
+          }
+        ];
+
+        for (const item of examples) {
+          db.run(
+            `INSERT INTO transcripts (title, content, language, duration, word_count, confidence, is_favorite, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'sample', ?, ?)`,
+            [item.title, item.content, item.language, item.duration, countWords(item.content), 0.9, item.favorite, item.created, item.created]
+          );
+        }
+      }
+
+      function refreshLibrary() {
+        if (!dbReady) return;
+        renderStats();
+        renderHistory();
+      }
+
+      function renderStats() {
+        const stats = queryOne(`SELECT COUNT(*) AS transcripts, COALESCE(SUM(word_count), 0) AS words, COALESCE(SUM(duration), 0) AS duration, COALESCE(SUM(is_favorite), 0) AS favorites FROM transcripts`);
+        $("#statTranscripts").textContent = Number(stats.transcripts).toLocaleString("en-IN");
+        $("#statWords").textContent = Number(stats.words).toLocaleString("en-IN");
+        $("#statTime").textContent = formatTotalTime(stats.duration);
+        $("#statFavorites").textContent = Number(stats.favorites).toLocaleString("en-IN");
+        $("#navCount").textContent = stats.transcripts;
+        $("#libraryCount").textContent = `${stats.transcripts} total`;
+      }
+
+      function getFilteredTranscripts() {
+        const clauses = ["1 = 1"];
+        const params = [];
+        const search = $("#historySearch").value.trim();
+        const language = $("#languageFilter").value;
+
+        if (search) {
+          clauses.push("(title LIKE ? OR content LIKE ?)");
+          params.push(`%${search}%`, `%${search}%`);
+        }
+        if (language !== "all") {
+          clauses.push("language = ?");
+          params.push(language);
+        }
+        if (favoritesOnly) clauses.push("is_favorite = 1");
+
+        const sortMap = {
+          newest: "created_at DESC, id DESC",
+          oldest: "created_at ASC, id ASC",
+          longest: "word_count DESC, created_at DESC",
+          title: "title COLLATE NOCASE ASC"
+        };
+        const order = sortMap[$("#sortFilter").value] || sortMap.newest;
+        return queryAll(`SELECT * FROM transcripts WHERE ${clauses.join(" AND ")} ORDER BY ${order}`, params);
+      }
+
+      function renderHistory() {
+        const rows = getFilteredTranscripts();
+        const list = $("#historyList");
+        $("#resultCount").textContent = `Showing ${rows.length} transcript${rows.length === 1 ? "" : "s"}`;
+        $("#favoriteFilter").classList.toggle("active", favoritesOnly);
+        $("#favoriteFilter").setAttribute("aria-pressed", String(favoritesOnly));
+
+        if (!rows.length) {
+          const filtered = favoritesOnly || $("#historySearch").value.trim() || $("#languageFilter").value !== "all";
+          list.innerHTML = `<div class="empty-state"><div class="empty-icon">${icon(filtered ? "search" : "mic")}</div><h3>${filtered ? "No matching transcripts" : "Your library is empty"}</h3><p>${filtered ? "Try a different search query or clear active filters." : "Start a live microphone transcription session or create a transcript manually. Saved conversations will appear here."}</p><button class="btn btn-light" data-action="${filtered ? "clear-filters" : "new-manual"}">${icon(filtered ? "x" : "plus")}${filtered ? "Clear filters" : "Create transcript"}</button></div>`;
+          return;
+        }
+
+        list.innerHTML = rows.map(row => `
+          <article class="history-row" data-id="${row.id}">
+            <div class="transcript-cell">
+              <button class="transcript-title-button" data-action="edit" data-id="${row.id}" title="View and edit">
+                <span>${escapeHTML(row.title)}</span>
+                ${row.source === "sample" ? `<span class="sample-badge">Sample</span>` : ""}
+              </button>
+              <div class="transcript-snippet">${escapeHTML(row.content)}</div>
+            </div>
+            <div>
+              <span class="language-tag ${escapeHTML(row.language)}">${escapeHTML(languageNames[row.language] || row.language)}</span>
+            </div>
+            <div class="date-cell">${escapeHTML(formatDate(row.created_at))}</div>
+            <div class="duration-cell">${formatShortDuration(row.duration)}</div>
+            <div class="row-actions">
+              <button class="icon-button ${row.is_favorite ? "favorite" : ""}" data-action="favorite" data-id="${row.id}" title="${row.is_favorite ? "Remove from favorites" : "Add to favorites"}" aria-label="Toggle favorite">${icon("star")}</button>
+              <button class="icon-button" data-action="speak" data-id="${row.id}" title="Read aloud" aria-label="Read aloud">${icon("play")}</button>
+              <button class="icon-button" data-action="copy" data-id="${row.id}" title="Copy text" aria-label="Copy transcript">${icon("copy")}</button>
+              <button class="icon-button" data-action="edit" data-id="${row.id}" title="Edit" aria-label="Edit transcript">${icon("edit")}</button>
+              <button class="icon-button delete" data-action="delete" data-id="${row.id}" title="Delete" aria-label="Delete transcript">${icon("trash")}</button>
+            </div>
+          </article>
+        `).join("");
+      }
+
+      function insertTranscript({ title, content, language, duration = 0, source = "microphone", confidence = 0 }) {
+        const now = new Date().toISOString();
+        const cleanContent = String(content || "").trim();
+        const cleanTitle = String(title || "").trim() || deriveTitle(cleanContent);
+        db.run(
+          `INSERT INTO transcripts (title, content, language, duration, word_count, confidence, is_favorite, source, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
+          [cleanTitle, cleanContent, language, Math.round(duration), countWords(cleanContent), confidence, source, now, now]
+        );
+        const id = Number(queryOne("SELECT last_insert_rowid() AS id").id);
+        persistDatabase();
+        refreshLibrary();
+        showSavedIndicator();
+        return id;
+      }
+
+      function updateTranscript(id, { title, content, language, duration, confidence }) {
+        const existing = queryOne("SELECT * FROM transcripts WHERE id = ?", [id]);
+        if (!existing) return null;
+        const cleanContent = String(content ?? existing.content).trim();
+        const cleanTitle = String(title ?? existing.title).trim() || deriveTitle(cleanContent);
+        const nextDuration = Math.max(0, Math.round(duration ?? existing.duration));
+        db.run(
+          `UPDATE transcripts SET title = ?, content = ?, language = ?, duration = ?, word_count = ?, confidence = ?, updated_at = ? WHERE id = ?`,
+          [cleanTitle, cleanContent, language || existing.language, nextDuration, countWords(cleanContent), confidence ?? existing.confidence, new Date().toISOString(), id]
+        );
+        persistDatabase();
+        refreshLibrary();
+        showSavedIndicator();
+        return id;
+      }
+
+      function deleteTranscript(id) {
+        db.run("DELETE FROM transcripts WHERE id = ?", [id]);
+        if (Number(currentSessionId) === Number(id)) {
+          currentSessionId = null;
+          sessionDirty = Boolean(finalTranscript.trim());
+          updateCaptureUI();
+        }
+        persistDatabase();
+        refreshLibrary();
+        showSavedIndicator("Transcript deleted");
+      }
+
+      function syncSettingsUI() {
+        $("#sessionAutoSave").checked = Boolean(settings.autoSave);
+        $("#settingsAutoSave").checked = Boolean(settings.autoSave);
+        $("#sessionLanguage").value = settings.language || "mixed";
+        $$("input[name='provider']").forEach(input => {
+          input.checked = input.value === settings.provider;
+        });
+        updateEngineLabel();
+      }
+
+      function persistSettings() {
+        try {
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+        } catch (_) {}
+      }
+
+      function updateEngineLabel() {
+        if (settings.provider === "simulation") {
+          $("#engineLabel").textContent = "Simulated Demo Mode";
+        } else {
+          $("#engineLabel").textContent = SpeechRecognition ? "Web Speech API (Microphone)" : "Simulation (Browser speech unsupported)";
+        }
+      }
+
+      function updateTranscriptMetrics() {
+        const visibleText = joinText(finalTranscript, interimTranscript);
+        const words = countWords(visibleText);
+        const devanagari = (visibleText.match(/[\u0900-\u097F]/g) || []).length;
+        const latin = (visibleText.match(/[A-Za-z]/g) || []).length;
+        const total = devanagari + latin;
+        const hindiPercent = total ? Math.round(devanagari / total * 100) : 0;
+        const englishPercent = total ? 100 - hindiPercent : 0;
+
+        $("#captureWords").textContent = `${words} WORD${words === 1 ? "" : "S"}`;
+        $("#sessionWordMetric").textContent = words.toLocaleString("en-IN");
+        $("#hindiBar").style.width = `${hindiPercent}%`;
+        $("#englishBar").style.width = `${englishPercent}%`;
+        $("#mixLabel").textContent = total ? `Hindi ${hindiPercent}% · English ${englishPercent}%` : "Waiting for speech";
+
+        const averageConfidence = confidenceCount ? confidenceTotal / confidenceCount : 0;
+        $("#captureConfidence").textContent = averageConfidence ? `CONFIDENCE ${Math.round(averageConfidence * 100)}%` : "CONFIDENCE —";
+        $("#speakLiveButton").disabled = !visibleText.trim();
+      }
+
+      function updateTimeUI() {
+        $("#captureTimer").textContent = formatClock(currentDuration);
+        $("#sessionTimeMetric").textContent = formatClock(currentDuration).replace(/^0/, "");
+      }
+
+      function updateCaptureUI() {
+        const active = isListening || isStarting;
+        $("#captureCard").classList.toggle("recording", active);
+        $("#micButton").classList.toggle("is-listening", active);
+        $("#micButton").disabled = isStarting || !dbReady;
+        $("#micButton").setAttribute("aria-label", active ? "Stop recording" : "Start recording");
+        $("#micIconUse").setAttribute("href", active ? "#i-stop" : "#i-mic");
+        $("#micHint").textContent = isStarting ? "CONNECTING MIC…" : isListening ? "TAP TO FINISH" : "TAP TO SPEAK";
+        $("#liveStatus").textContent = isStarting ? "OPENING MICROPHONE..." : isListening ? "LISTENING · TRANSCRIBING LIVE" : finalTranscript.trim() ? "SESSION PAUSED · READY TO CONTINUE" : "READY TO TRANSCRIBE";
+        $("#waveState").textContent = isListening ? "LIVE MICROPHONE ACTIVE" : isStarting ? "OPENING AUDIO INPUT" : "MICROPHONE IDLE";
+
+        $("#clearSessionButton").disabled = active || (!finalTranscript.trim() && !interimTranscript.trim() && !currentDuration);
+        $("#saveSessionButton").disabled = active || !finalTranscript.trim() || !sessionDirty;
+        $("#saveSessionLabel").textContent = currentSessionId && !sessionDirty ? "Saved" : "Save";
+        $("#sessionLanguage").disabled = active;
+
+        updateTranscriptMetrics();
+        updateTimeUI();
+      }
+
+      function renderLiveTranscript() {
+        const area = $("#liveTranscript");
+        if (area.value !== finalTranscript) {
+          area.value = finalTranscript;
+          area.scrollTop = area.scrollHeight;
+        }
+        $("#interimText").textContent = interimTranscript;
+        $("#interimText").classList.toggle("active", Boolean(interimTranscript));
+        updateTranscriptMetrics();
+        updateCaptureUI();
+      }
+
+      function startClock() {
+        if (clockRunning) return;
+        startedAt = Date.now();
+        clockRunning = true;
+        clockTimer = setInterval(() => {
+          currentDuration = elapsedBefore + (Date.now() - startedAt);
+          updateTimeUI();
+        }, 250);
+      }
+
+      function stopClock() {
+        if (!clockRunning) return;
+        elapsedBefore += Date.now() - startedAt;
+        currentDuration = elapsedBefore;
+        clockRunning = false;
+        clearInterval(clockTimer);
+        clockTimer = null;
+        updateTimeUI();
+      }
+
+      // Real Audio Analyzer for Microphone Waveform
+      async function setupAudioAnalyzer() {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          audioSource = audioContext.createMediaStreamSource(mediaStream);
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 128;
+          audioSource.connect(analyser);
+          audioDataArray = new Uint8Array(analyser.frequencyBinCount);
+        } catch (e) {
+          console.warn("Could not start real audio visualizer:", e);
+        }
+      }
+
+      function stopAudioAnalyzer() {
+        if (mediaStream) {
+          mediaStream.getTracks().forEach(track => track.stop());
+          mediaStream = null;
+        }
+        if (audioContext && audioContext.state !== "closed") {
+          audioContext.close().catch(() => {});
+          audioContext = null;
+        }
+        analyser = null;
+        audioDataArray = null;
+      }
+
+      // REAL SPEECH RECOGNITION (Web Speech API)
+      function startSpeechRecognition() {
+        if (!SpeechRecognition) {
+          toast("SpeechRecognition API is not supported in this browser. Switching to simulation mode.", "error");
+          startSimulation();
+          return;
+        }
+
+        try {
+          recognition = new SpeechRecognition();
+          recognition.continuous = true;
+          recognition.interimResults = true;
+
+          const langMap = {
+            mixed: "hi-IN", // Hinglish / Hindi-English mix recognizes well in hi-IN or en-IN
+            "hi-IN": "hi-IN",
+            "en-IN": "en-IN",
+            "en-US": "en-US"
+          };
+          recognition.lang = langMap[$("#sessionLanguage").value] || "hi-IN";
+
+          recognition.onstart = () => {
+            isStarting = false;
+            isListening = true;
+            shouldListen = true;
+            startClock();
+            setupAudioAnalyzer();
+            updateCaptureUI();
+            toast(`Listening via Microphone (${languageNames[$("#sessionLanguage").value] || "Speech"})`, "success");
+          };
+
+          recognition.onresult = (event) => {
+            let interim = "";
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const result = event.results[i];
+              const textSegment = result[0].transcript;
+              if (result.isFinal) {
+                finalTranscript = joinText(finalTranscript, textSegment);
+                sessionDirty = true;
+                if (result[0].confidence) {
+                  confidenceTotal += result[0].confidence;
+                  confidenceCount++;
+                }
+              } else {
+                interim += textSegment;
+              }
+            }
+            interimTranscript = interim;
+            renderLiveTranscript();
+          };
+
+          recognition.onerror = (event) => {
+            console.warn("Speech recognition error:", event.error);
+            if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+              toast("Microphone access denied. Please grant permission in browser settings.", "error", 6000);
+              stopSession();
+            } else if (event.error === "no-speech") {
+              // Keep listening gracefully
+            } else if (event.error === "audio-capture") {
+              toast("No microphone was detected on your device.", "error");
+              stopSession();
+            }
+          };
+
+          recognition.onend = () => {
+            if (shouldListen && isListening) {
+              try {
+                recognition.start();
+              } catch (_) {
+                // Ignore restart race condition
+              }
+            } else {
+              isListening = false;
+              isStarting = false;
+              stopClock();
+              stopAudioAnalyzer();
+              if (interimTranscript.trim()) {
+                finalTranscript = joinText(finalTranscript, interimTranscript);
+                sessionDirty = true;
+                interimTranscript = "";
+              }
+              renderLiveTranscript();
+              updateCaptureUI();
+
+              if (settings.autoSave && finalTranscript.trim() && sessionDirty) {
+                saveLiveSession(false);
+              }
+            }
+          };
+
+          recognition.start();
+        } catch (err) {
+          console.error("Failed to start speech recognition:", err);
+          toast("Microphone permission or Speech API failed. Try Chrome/Edge over HTTPS.", "error");
+          isStarting = false;
+          isListening = false;
+          updateCaptureUI();
+        }
+      }
+
+      function stopSpeechRecognition() {
+        shouldListen = false;
+        isListening = false;
+        isStarting = false;
+        if (recognition) {
+          try {
+            recognition.stop();
+          } catch (_) {}
+          recognition = null;
+        }
+        stopClock();
+        stopAudioAnalyzer();
+        if (interimTranscript.trim()) {
+          finalTranscript = joinText(finalTranscript, interimTranscript);
+          sessionDirty = true;
+          interimTranscript = "";
+        }
+        renderLiveTranscript();
+        updateCaptureUI();
+
+        if (settings.autoSave && finalTranscript.trim() && sessionDirty) {
+          saveLiveSession(false);
+        }
+      }
+
+      // Simulation Mode Fallback
+      function startSimulation() {
+        if (simInterval) clearInterval(simInterval);
+        isListening = true;
+        isStarting = false;
+        shouldListen = true;
+        startClock();
+        updateCaptureUI();
+        simIndex = 0;
+        interimTranscript = "";
+
+        simInterval = setInterval(() => {
+          if (!isListening) return;
+          const sentence = simSentences[simIndex % simSentences.length];
+          const words = sentence.split(" ");
+          let wordIndex = 0;
+          const wordInterval = setInterval(() => {
+            if (!isListening || wordIndex >= words.length) {
+              clearInterval(wordInterval);
+              finalTranscript = joinText(finalTranscript, sentence);
+              interimTranscript = "";
+              sessionDirty = true;
+              confidenceTotal += 0.94;
+              confidenceCount++;
+              renderLiveTranscript();
+              simIndex++;
+              return;
+            }
+            interimTranscript = words.slice(0, wordIndex + 1).join(" ");
+            renderLiveTranscript();
+            wordIndex++;
+          }, 180);
+        }, 2500);
+      }
+
+      function stopSimulation() {
+        if (simInterval) {
+          clearInterval(simInterval);
+          simInterval = null;
+        }
+        shouldListen = false;
+        isListening = false;
+        isStarting = false;
+        stopClock();
+        if (interimTranscript.trim()) {
+          finalTranscript = joinText(finalTranscript, interimTranscript);
+          sessionDirty = true;
+        }
+        interimTranscript = "";
+        renderLiveTranscript();
+        updateCaptureUI();
+        if (settings.autoSave && finalTranscript.trim() && sessionDirty) {
+          saveLiveSession(false);
+        }
+      }
+
+      function startSession() {
+        if (isListening || isStarting || !dbReady) return;
+        const token = ++captureToken;
+        isStarting = true;
+        shouldListen = true;
+        updateCaptureUI();
+
+        if (settings.provider === "simulation") {
+          setTimeout(() => {
+            if (token !== captureToken) return;
+            startSimulation();
+          }, 200);
+        } else {
+          startSpeechRecognition();
+        }
+      }
+
+      function stopSession() {
+        if (!isListening && !isStarting) return;
+        if (settings.provider === "simulation") {
+          stopSimulation();
+        } else {
+          stopSpeechRecognition();
+        }
+      }
+
+      function saveLiveSession(manual = true) {
+        if (!dbReady || !finalTranscript.trim()) {
+          if (manual) toast("There is no transcript text to save yet.", "error");
+          return;
+        }
+        const title = $("#sessionTitle").value.trim() || deriveTitle(finalTranscript);
+        const confidence = confidenceCount ? confidenceTotal / confidenceCount : 0.9;
+        const payload = {
+          title,
+          content: finalTranscript,
+          language: $("#sessionLanguage").value,
+          duration: currentDuration / 1000,
+          confidence
+        };
+
+        if (currentSessionId) updateTranscript(currentSessionId, payload);
+        else currentSessionId = insertTranscript({ ...payload, source: "microphone" });
+
+        $("#sessionTitle").value = title;
+        sessionDirty = false;
+        updateCaptureUI();
+        if (manual) toast(currentSessionId ? "Transcript updated in library." : "Transcript saved.");
+      }
+
+      function resetLiveSession() {
+        ++captureToken;
+        shouldListen = false;
+        isListening = false;
+        isStarting = false;
+        if (recognition) {
+          try { recognition.stop(); } catch (_) {}
+          recognition = null;
+        }
+        if (simInterval) {
+          clearInterval(simInterval);
+          simInterval = null;
+        }
+        stopClock();
+        stopAudioAnalyzer();
+        finalTranscript = "";
+        interimTranscript = "";
+        currentSessionId = null;
+        sessionDirty = false;
+        elapsedBefore = 0;
+        currentDuration = 0;
+        confidenceTotal = 0;
+        confidenceCount = 0;
+        $("#sessionTitle").value = "";
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        speaking = false;
+        updateSpeakButton(false);
+        renderLiveTranscript();
+      }
+
+      function requestNewSession() {
+        if (isListening || isStarting) {
+          toast("Stop the current recording before starting a new session.", "error");
+          return;
+        }
+        if (interimTranscript.trim()) {
+          finalTranscript = joinText(finalTranscript, interimTranscript);
+          interimTranscript = "";
+          sessionDirty = true;
+        }
+        if (finalTranscript.trim() && sessionDirty) saveLiveSession(false);
+        resetLiveSession();
+        $("#studio").scrollIntoView({ behavior: "smooth", block: "start" });
+        setTimeout(() => $("#micButton").focus(), 400);
+      }
+
+      function updateSpeakButton(active) {
+        const button = $("#speakLiveButton");
+        button.innerHTML = `${icon(active ? "stop" : "volume")}<span>${active ? "Stop reading" : "Read transcript"}</span>`;
+      }
+
+      function speakText(text, language = "mixed") {
+        if (!("speechSynthesis" in window)) {
+          toast("Text-to-speech is not supported in this browser.", "error");
+          return;
+        }
+        if (!String(text).trim()) return;
+
+        if (speechSynthesis.speaking || speaking) {
+          speechSynthesis.cancel();
+          speaking = false;
+          updateSpeakButton(false);
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(text);
+        const hasHindi = /[\u0900-\u097F]/.test(text);
+        utterance.lang = language === "mixed" ? (hasHindi ? "hi-IN" : "en-IN") : language;
+        const voices = speechSynthesis.getVoices();
+        const exactVoice = voices.find(voice => voice.lang.toLowerCase() === utterance.lang.toLowerCase());
+        const familyVoice = voices.find(voice => voice.lang.toLowerCase().startsWith(utterance.lang.slice(0, 2).toLowerCase()));
+        if (exactVoice || familyVoice) utterance.voice = exactVoice || familyVoice;
+
+        utterance.rate = 0.96;
+        utterance.pitch = 1;
+
+        utterance.onstart = () => {
+          speaking = true;
+          updateSpeakButton(true);
+        };
+        utterance.onend = utterance.onerror = () => {
+          speaking = false;
+          updateSpeakButton(false);
+        };
+        speechSynthesis.speak(utterance);
+      }
+
+      function openEditor(id = null) {
+        if (!dbReady) return;
+        const row = id ? queryOne("SELECT * FROM transcripts WHERE id = ?", [id]) : null;
+        $("#editorId").value = row?.id || "";
+        $("#editorHeading").textContent = row ? "Edit transcript" : "New transcript";
+        $("#editorSubtitle").textContent = row ? `Created ${formatDate(row.created_at)} · Changes update the SQLite record.` : "Write or paste a transcript into your local library.";
+        $("#editorTitle").value = row?.title || "";
+        $("#editorContent").value = row?.content || "";
+        $("#editorLanguage").value = row?.language || $("#sessionLanguage").value;
+        $("#editorDuration").value = row?.duration || 0;
+        $("#editorWordHint").textContent = `${countWords(row?.content || "")} words`;
+        openModal("editorModal");
+        setTimeout(() => (row ? $("#editorTitle") : $("#editorContent")).focus(), 80);
+      }
+
+      function openModal(id) {
+        $("#" + id).hidden = false;
+        document.body.style.overflow = "hidden";
+      }
+
+      function closeModal(id) {
+        $("#" + id).hidden = true;
+        if ($$(".modal:not([hidden])").length === 0) document.body.style.overflow = "";
+        if (id === "confirmModal") confirmCallback = null;
+      }
+
+      function askConfirmation({ title, message, actionLabel = "Delete", callback }) {
+        $("#confirmHeading").textContent = title;
+        $("#confirmMessage").textContent = message;
+        $("#confirmActionButton").textContent = actionLabel;
+        confirmCallback = callback;
+        openModal("confirmModal");
+        setTimeout(() => $("#confirmActionButton").focus(), 70);
+      }
+
+      async function copyText(text) {
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch (_) {
+          const area = document.createElement("textarea");
+          area.value = text;
+          area.style.position = "fixed";
+          area.style.opacity = "0";
+          document.body.appendChild(area);
+          area.select();
+          document.execCommand("copy");
+          area.remove();
+        }
+        toast("Transcript copied to clipboard.");
+      }
+
+      function downloadBlob(content, filename, type) {
+        const blob = content instanceof Blob ? content : new Blob([content], { type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+
+      function exportCSV() {
+        if (!dbReady) return;
+        const rows = queryAll("SELECT * FROM transcripts ORDER BY created_at DESC");
+        const columns = ["id", "title", "content", "language", "duration", "word_count", "is_favorite", "source", "created_at", "updated_at"];
+        const quote = value => `"${String(value ?? "").replace(/"/g, '""')}"`;
+        const csv = "\uFEFF" + [columns.join(","), ...rows.map(row => columns.map(column => quote(row[column])).join(","))].join("\r\n");
+        downloadBlob(csv, `vaak-transcripts-${new Date().toISOString().slice(0,10)}.csv`, "text/csv;charset=utf-8");
+        toast(`${rows.length} transcripts exported as CSV.`);
+      }
+
+      function exportSQLite() {
+        if (!dbReady) return;
+        const bytes = db.export();
+        downloadBlob(new Blob([bytes], { type: "application/vnd.sqlite3" }), `vaak-workspace-${new Date().toISOString().slice(0,10)}.sqlite`);
+        toast("Relational SQLite database exported.");
+      }
+
+      // Canvas Waveform rendering with live audio spectral data when available
+      function drawWaveform(time = 0) {
+        const canvas = $("#waveCanvas");
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const width = Math.max(1, Math.round(rect.width * dpr));
+        const height = Math.max(1, Math.round(rect.height * dpr));
+
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+
+        const context = canvas.getContext("2d");
+        context.setTransform(dpr, 0, 0, dpr, 0, 0);
+        context.clearRect(0, 0, rect.width, rect.height);
+        const center = rect.height * 0.57;
+
+        context.strokeStyle = isListening ? "#d2f87a" : "#3b4940";
+        context.lineWidth = 1.8;
+        context.beginPath();
+
+        const points = Math.max(80, Math.floor(rect.width / 3));
+
+        if (isListening && analyser && audioDataArray) {
+          analyser.getByteFrequencyData(audioDataArray);
+          for (let i = 0; i <= points; i++) {
+            const x = (i / points) * rect.width;
+            const dataIdx = Math.floor((i / points) * audioDataArray.length);
+            const val = (audioDataArray[dataIdx] || 0) / 255;
+            const amplitude = val * 24;
+            const y = center + Math.sin(time / 120 + i * 0.15) * amplitude;
+            if (i === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+        } else {
+          for (let i = 0; i <= points; i++) {
+            const x = (i / points) * rect.width;
+            let y = center;
+            if (isListening) {
+              const t = time / 180 + i * 0.11;
+              y = center + Math.sin(t) * 9 + Math.sin(t * 1.7) * 4;
+            }
+            if (i === 0) context.moveTo(x, y);
+            else context.lineTo(x, y);
+          }
+        }
+        context.stroke();
+        requestAnimationFrame(drawWaveform);
+      }
+
+      function attachEventListeners() {
+        // Navigation
+        $$(".nav-item").forEach(btn => {
+          btn.addEventListener("click", () => {
+            $$(".nav-item").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            if (btn.dataset.nav === "history" || btn.dataset.nav === "favorites") {
+              $("#history").scrollIntoView({ behavior: "smooth" });
+              if (btn.dataset.nav === "favorites") {
+                favoritesOnly = true;
+                renderHistory();
+              }
+            } else if (btn.dataset.nav === "studio") {
+              $("#studio").scrollIntoView({ behavior: "smooth" });
+            }
+          });
+        });
+
+        // Microphone Button
+        $("#micButton").addEventListener("click", () => {
+          if (isListening) stopSession();
+          else startSession();
+        });
+
+        $("#clearSessionButton").addEventListener("click", resetLiveSession);
+        $("#saveSessionButton").addEventListener("click", () => saveLiveSession(true));
+        $("#newSessionTop").addEventListener("click", requestNewSession);
+        $("#speakLiveButton").addEventListener("click", () => speakText(joinText(finalTranscript, interimTranscript), $("#sessionLanguage").value));
+
+        $("#newManualButton").addEventListener("click", () => openEditor());
+        $("#exportButton").addEventListener("click", exportCSV);
+        $("#exportCsvButton").addEventListener("click", exportCSV);
+        $("#exportSqliteButton").addEventListener("click", exportSQLite);
+
+        $("#settingsButton").addEventListener("click", () => {
+          syncSettingsUI();
+          openModal("settingsModal");
+        });
+
+        $("#favoriteFilter").addEventListener("click", () => {
+          favoritesOnly = !favoritesOnly;
+          renderHistory();
+        });
+
+        // Search & Filter Listeners
+        ["historySearch", "languageFilter", "sortFilter"].forEach(id => {
+          $("#" + id).addEventListener("input", renderHistory);
+          $("#" + id).addEventListener("change", renderHistory);
+        });
+
+        // Live Transcript Manual Editing
+        $("#liveTranscript").addEventListener("input", e => {
+          finalTranscript = e.target.value;
+          sessionDirty = true;
+          updateTranscriptMetrics();
+        });
+
+        // Session Language Selection
+        $("#sessionLanguage").addEventListener("change", () => {
+          settings.language = $("#sessionLanguage").value;
+          persistSettings();
+        });
+
+        // History Table Delegation
+        $("#historyList").addEventListener("click", e => {
+          const btn = e.target.closest("button[data-action]");
+          if (!btn) return;
+          const id = Number(btn.dataset.id);
+          const action = btn.dataset.action;
+
+          if (action === "edit") openEditor(id);
+          else if (action === "favorite") {
+            const row = queryOne("SELECT is_favorite FROM transcripts WHERE id = ?", [id]);
+            const newFav = row.is_favorite ? 0 : 1;
+            db.run("UPDATE transcripts SET is_favorite = ? WHERE id = ?", [newFav, id]);
+            persistDatabase();
+            refreshLibrary();
+          } else if (action === "speak") {
+            const row = queryOne("SELECT content, language FROM transcripts WHERE id = ?", [id]);
+            if (row) speakText(row.content, row.language);
+          } else if (action === "copy") {
+            const row = queryOne("SELECT content FROM transcripts WHERE id = ?", [id]);
+            if (row) copyText(row.content);
+          } else if (action === "delete") {
+            askConfirmation({
+              title: "Delete transcript?",
+              message: "This action cannot be undone.",
+              actionLabel: "Delete",
+              callback: () => deleteTranscript(id)
+            });
+          } else if (action === "clear-filters") {
+            $("#historySearch").value = "";
+            $("#languageFilter").value = "all";
+            favoritesOnly = false;
+            renderHistory();
+          } else if (action === "new-manual") {
+            openEditor();
+          }
+        });
+
+        // Modal close delegation
+        document.addEventListener("click", e => {
+          const closeBtn = e.target.closest("[data-close]");
+          if (closeBtn) closeModal(closeBtn.dataset.close);
+        });
+
+        // Editor Form Submission
+        $("#editorForm").addEventListener("submit", e => {
+          e.preventDefault();
+          const id = $("#editorId").value ? Number($("#editorId").value) : null;
+          const payload = {
+            title: $("#editorTitle").value,
+            content: $("#editorContent").value,
+            language: $("#editorLanguage").value,
+            duration: Number($("#editorDuration").value) || 0
+          };
+          if (id) updateTranscript(id, payload);
+          else insertTranscript({ ...payload, source: "manual" });
+          closeModal("editorModal");
+        });
+
+        $("#editorContent").addEventListener("input", () => {
+          $("#editorWordHint").textContent = `${countWords($("#editorContent").value)} words`;
+        });
+
+        // Settings Form Submission
+        $("#settingsForm").addEventListener("submit", e => {
+          e.preventDefault();
+          settings.provider = document.querySelector("input[name='provider']:checked").value;
+          settings.autoSave = $("#settingsAutoSave").checked;
+          persistSettings();
+          updateEngineLabel();
+          closeModal("settingsModal");
+          toast("Settings updated successfully.");
+        });
+
+        // Confirm Action Modal
+        $("#confirmActionButton").addEventListener("click", () => {
+          if (confirmCallback) confirmCallback();
+          closeModal("confirmModal");
+        });
+
+        // Keyboard Shortcuts
+        document.addEventListener("keydown", e => {
+          if (e.key === "/" && document.activeElement.tagName === "BODY") {
+            e.preventDefault();
+            $("#historySearch").focus();
+          }
+          if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "m") {
+            e.preventDefault();
+            if (isListening) stopSession();
+            else startSession();
+          }
+          if (e.key === "Escape") {
+            const openModals = $$(".modal:not([hidden])");
+            if (openModals.length) closeModal(openModals[openModals.length - 1].id);
+          }
+        });
+      }
+
+      function init() {
+        const today = new Date();
+        $("#todayLabel").textContent = today.toLocaleDateString("en-IN", { weekday: "long", month: "long", day: "numeric" });
+        syncSettingsUI();
+        attachEventListeners();
+        drawWaveform();
+        initDatabase();
+
+        if (!SpeechRecognition) {
+          toast("Notice: Browser SpeechRecognition API is unavailable in this browser context. Simulated mode activated.", "error", 6000);
+        }
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
